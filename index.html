@@ -327,7 +327,29 @@ button.default { border-color: #0067b8; }
 // with max-age=600. Append a build query to the manifest request so a new build is
 // always discovered even when the browser has the old manifest cached.
 (function () {
-  var V = "?kspv=37";
+  var V = "?kspv=38";
+  // On a new build, drop the port's stored game filesystem (old craft files still
+  // carry RESOURCE snapshots, which the loader adds on top of the part fuel and
+  // doubles it). Keep the CKAN UI state so the mod selection survives.
+  try {
+    if (localStorage.getItem("ksp_build_v") !== V) {
+      localStorage.setItem("ksp_build_v", V);
+      if (window.indexedDB && indexedDB.databases) {
+        indexedDB.databases().then(function (dbs) {
+          dbs.forEach(function (d) {
+            var n = d.name || "";
+            if (n === "ckan-gui-state") return;
+            try { indexedDB.deleteDatabase(n); } catch (e) {}
+          });
+        });
+      }
+      if (window.caches && caches.keys) {
+        caches.keys().then(function (keys) {
+          keys.forEach(function (k) { try { caches.delete(k); } catch (e) {} });
+        });
+      }
+    }
+  } catch (e) {}
   function bust(u) {
     if (typeof u !== "string") return u;
     if (u.indexOf("core.manifest.json") === -1) return u;
